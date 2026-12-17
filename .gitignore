@@ -1,7 +1,0 @@
-__pycache__/
-*.pyc
-venv/
-.venv/
-*.db
-payment_qr.png
-.env
