@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Scan &amp; Pay ₹{{ '%g' % total }}</h2>
+<img src="{{ url_for('qr_png') }}" alt="UPI QR code" width="260">
+<p class="small">Use any UPI app (PhonePe, GPay, Paytm) to complete the payment.</p>
+<form method="post" action="{{ url_for('paid') }}">
+  <button class="btn" type="submit">I have paid</button>
+</form>
+<p><a href="{{ url_for('index') }}">Go Back</a></p>
+{% endblock %}
