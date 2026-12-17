@@ -29,7 +29,7 @@ A cashless vending machine built with a Raspberry Pi, a Flask web application an
 - [License](#-license)
 
 ## 📖 Project Overview
-The Smart Vending Machine is an embedded systems project that combines a Raspberry Pi, a web application and digital payment. It was done as part of internship project work (report section 4.8, Fig 4.9).
+The Smart Vending Machine is an embedded systems project that combines a Raspberry Pi, a web application and digital payment.
 
 The Raspberry Pi runs a Flask web server. The page shows each item with its price and the stock available. The user adds items to a cart, and the cart shows the count, the subtotal and the total bill.
 
