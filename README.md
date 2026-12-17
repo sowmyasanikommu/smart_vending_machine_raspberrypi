@@ -452,7 +452,7 @@ smart-vending-machine-raspberrypi/
 ## 👤 Author
 **Sowmya Sanikommu**
 
-GitHub: sowmyasanikommu
+GitHub: @sowmyasanikommu
 
 Project: Smart Vending Machine with UPI QR Payment Using Raspberry Pi
 
