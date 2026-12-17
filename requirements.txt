@@ -1,0 +1,5 @@
+Flask>=3.0
+qrcode[pil]>=7.4
+# Raspberry Pi only (install on the Pi, not needed on a laptop):
+# RPi.GPIO
+# pi-rc522
