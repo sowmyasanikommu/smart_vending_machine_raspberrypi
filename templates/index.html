@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Available Items</h2>
+<table>
+  <tr><th>Item</th><th>Price (₹)</th><th>Available</th><th>Action</th></tr>
+  {% for i in items %}
+  <tr>
+    <td>{{ i['name'] }}</td><td>{{ '%g' % i['price'] }}</td><td>{{ i['stock'] }}</td>
+    <td><a href="{{ url_for('add', item_id=i['item_id']) }}">Add</a></td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Your Cart</h2>
+<table>
+  <tr><th>Item</th><th>Count</th><th>Subtotal (₹)</th></tr>
+  {% for l in lines %}
+  <tr><td>{{ l.name }}</td><td>{{ l.count }}</td><td>{{ '%g' % l.subtotal }}</td></tr>
+  {% else %}
+  <tr><td colspan="3">Cart is empty</td></tr>
+  {% endfor %}
+  <tr class="total"><td colspan="2">Total</td><td>₹{{ '%g' % total }}</td></tr>
+</table>
+
+<p>
+  <a class="btn" href="{{ url_for('pay') }}">Proceed to Payment</a>
+  <a href="{{ url_for('clear') }}">Clear cart</a>
+</p>
+{% endblock %}
