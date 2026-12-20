@@ -29,7 +29,7 @@ A cashless vending machine built with a Raspberry Pi, a Flask web application an
 - [License](#-license)
 
 ## 📖 Project Overview
-The Smart Vending Machine is an embedded systems project that combines a Raspberry Pi, a web application and digital payment.
+The Smart Vending Machine is an embedded systems project that combines a Raspberry Pi, a web application and digital payment. It was developed as part of internship project work (report section 4.8, Fig 4.9).
 
 The Raspberry Pi runs a Flask web server. The page shows each item with its price and the stock available. The user adds items to a cart, and the cart shows the count, the subtotal and the total bill.
 
@@ -37,7 +37,7 @@ When the user presses **Proceed to Payment**, the program builds a UPI payment l
 
 The program then reduces the stock, saves the sale in the database and runs a motor through GPIO18 to dispense the items.
 
-An earlier terminal version of the project, which used an RC522 RFID card reader to identify the user, is kept in the `legacy/` folder.
+An original terminal version of the project, which used an RC522 RFID card reader to identify the user, is kept in `code/machine_code.py`. The full project report is available in the `report/` folder.
 
 > **Payment note:** a UPI QR code only sends money. It does not tell the program that the money has arrived. In this project the **I have paid** button is a demonstration step, and the payment is **not** checked with the bank. See [Future Enhancements](#-future-enhancements).
 
@@ -58,16 +58,16 @@ An earlier terminal version of the project, which used an RC522 RFID card reader
 - **Motor dispensing:** the Raspberry Pi runs a motor on GPIO18 through a motor driver.
 - **Laptop testing mode:** on a computer without Raspberry Pi GPIO, the motor step is skipped with a message, so the web part can be tested.
 - **Private settings:** the UPI ID is read from an environment variable and is never stored in the code.
-- **Legacy RFID version:** terminal program with RFID card login for Raspberry Pi.
+- **RFID terminal version:** the original program with RFID card login is kept in the `code/` folder.
 
 ## 🔧 Hardware Components
 | Component | Quantity | Purpose |
 |---|---|---|
 | Raspberry Pi (with power supply and SD card) | 1 | Runs the web server, database and control logic |
-| Dispensing motor (exact type to be confirmed) | 1 | Pushes the selected item out |
-| Motor driver (exact type to be confirmed) | 1 | Supplies the motor current that a GPIO pin cannot give |
+| Dispensing motor (exact type not recorded) | 1 | Pushes the selected item out |
+| Motor driver (exact type not recorded) | 1 | Supplies the motor current that a GPIO pin cannot give |
 | External motor power supply | 1 | Powers the motor through the driver |
-| RC522 RFID reader and RFID cards | 1 + cards | Used only in the legacy version |
+| RC522 RFID reader and RFID cards | 1 + cards | Used only in the original RFID terminal version |
 | Smartphone with a UPI app | 1 | Used by the customer to pay |
 | Jumper wires | As required | Electrical connections |
 
@@ -75,20 +75,46 @@ An earlier terminal version of the project, which used an RC522 RFID card reader
 | Software / Library | Purpose |
 |---|---|
 | Python 3 | Programming language |
+| Thonny (Python IDE) | Used to write and run the Python code during the project |
 | Flask | Web server and pages |
 | SQLite (built into Python) | Database for items, stock and sales |
 | qrcode with Pillow | Creates the UPI QR code image |
 | RPi.GPIO (Raspberry Pi only) | Controls the motor pin |
-| pi-rc522 (Raspberry Pi only, legacy version) | Reads the RC522 RFID reader |
+| pi-rc522 (Raspberry Pi only, RFID version) | Reads the RC522 RFID reader |
 | pytest | Runs the automatic tests |
 | Git | Version control |
 
 Programming languages: Python 3, HTML and CSS.
 
-## 🏗️ System Architecture
+## 📐 System Architecture
 The user works in a web browser. The Flask application on the Raspberry Pi handles every request, reads and writes the SQLite database, creates the QR code and drives the motor through GPIO18 and a motor driver.
 
-![System architecture](images/architecture.png)
+```mermaid
+flowchart TB
+    subgraph PRES["Presentation Layer"]
+        U["User<br/>(Web browser)"]
+        W["Web Pages (HTML)<br/>Items, Cart, QR, Done"]
+        UPI["UPI App<br/>(PhonePe / GPay / Paytm)"]
+    end
+    subgraph APP["Application Layer (Raspberry Pi)"]
+        F["Flask Web App<br/>(app.py)"]
+        Q["QR Generator<br/>(qrcode library)"]
+        H["Hardware Module<br/>(hardware.py)"]
+    end
+    subgraph DATA["Hardware and Data Layer"]
+        DB[("SQLite Database<br/>items, transactions")]
+        D["Motor Driver<br/>(type not recorded)"]
+        M["Dispensing Motor"]
+    end
+    U <--> W
+    W <-->|HTTP| F
+    F --> Q
+    F --> H
+    F <-->|SQL| DB
+    W -.->|scan QR| UPI
+    H -->|GPIO18 PWM| D
+    D --> M
+```
 
 ### Main Modules
 - **User Interface Module:** HTML pages for the items, cart, payment and result.
@@ -98,26 +124,43 @@ The user works in a web browser. The Flask application on the Raspberry Pi handl
 - **Hardware Module:** `hardware.py` runs the motor on the Raspberry Pi.
 
 ## 🔌 Circuit and Pin Configuration
-The following pins are taken from the project code. The motor pin is set in `config.py`. The RC522 pins are the default pins of the `pi-rc522` library used by the legacy program. **Check them against your real wiring before use.**
+The following pins are taken from the project code. The motor pin is set in `config.py`. The RC522 pins are the default pins of the `pi-rc522` library used by the RFID terminal version. Check them against your real wiring before use.
 
-![Hardware connections](images/connections.png)
+```mermaid
+flowchart LR
+    RC["RC522 RFID Reader<br/>(original RFID version)"]
+    PI["Raspberry Pi<br/>(BCM numbering)"]
+    DRV["Motor Driver<br/>(type not recorded)"]
+    MOT["Dispensing Motor"]
+    PS["External Power Supply"]
+    RC ---|"SDA to GPIO8 (pin 24)"| PI
+    RC ---|"SCK to GPIO11 (pin 23)"| PI
+    RC ---|"MOSI to GPIO10 (pin 19)"| PI
+    RC ---|"MISO to GPIO9 (pin 21)"| PI
+    RC ---|"RST to GPIO25 (pin 22)"| PI
+    RC ---|"3.3V to pin 1"| PI
+    RC ---|"GND to pin 6"| PI
+    PI -->|"GPIO18 (pin 12) PWM"| DRV
+    DRV --> MOT
+    PS -->|"motor power"| DRV
+```
 
 ### Raspberry Pi Connections
 | Component | Signal | Raspberry Pi GPIO | Board pin |
 |---|---|---|---|
 | Motor driver | Control (PWM) | GPIO 18 | 12 |
-| RC522 (legacy) | SDA | GPIO 8 | 24 |
-| RC522 (legacy) | SCK | GPIO 11 | 23 |
-| RC522 (legacy) | MOSI | GPIO 10 | 19 |
-| RC522 (legacy) | MISO | GPIO 9 | 21 |
-| RC522 (legacy) | RST | GPIO 25 | 22 |
-| RC522 (legacy) | 3.3V | 3.3V | 1 |
-| RC522 (legacy) | GND | GND | 6 |
+| RC522 | SDA | GPIO 8 | 24 |
+| RC522 | SCK | GPIO 11 | 23 |
+| RC522 | MOSI | GPIO 10 | 19 |
+| RC522 | MISO | GPIO 9 | 21 |
+| RC522 | RST | GPIO 25 | 22 |
+| RC522 | 3.3V | 3.3V | 1 |
+| RC522 | GND | GND | 6 |
 
 ### Motor Connection
 The program sends a 50 Hz PWM signal on GPIO18, with a 60 percent duty cycle, for 1.5 seconds. *PWM (pulse width modulation) means the pin switches on and off quickly, and the duty cycle is the share of time it stays on.*
 
-The signal goes to a **motor driver**, and the driver powers the motor from its own supply. The exact driver, motor and power wiring of the original build could not be confirmed. Add them here after checking your hardware.
+The signal goes to a motor driver, and the driver powers the motor from its own supply. The exact driver and motor models are not recorded in the project files, so choose a driver that suits your motor's voltage and current.
 
 ### Important Electrical Connections
 - Connect the grounds of the Raspberry Pi, the motor driver and the motor supply together.
@@ -126,7 +169,7 @@ The signal goes to a **motor driver**, and the driver powers the motor from its 
 - Enable SPI on the Raspberry Pi before using the RC522 (`sudo raspi-config` → Interface Options → SPI).
 - Check the pin numbering mode (BCM or BOARD) of each library on the real Raspberry Pi.
 
-## ⚙️ Working Principle
+## 🧭 Working Principle
 ### 1. Initialization
 When the program starts:
 - The SQLite database and its two tables are created if they do not exist.
@@ -150,6 +193,30 @@ The user scans the QR code, pays with a UPI app and presses **I have paid**. Thi
 
 ### 5. Sale and Dispensing
 The program checks the stock again, reduces it, saves the sale with the date and time, and runs the motor for 1.5 seconds. The cart is cleared and a thank-you page is shown.
+
+### Payment Sequence
+The diagram below shows who talks to whom, from adding items to the thank-you page.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Web as Web Pages
+    participant App as Flask App
+    participant DB as SQLite
+    participant Motor as Motor (GPIO18)
+    User->>Web: Add items
+    Web->>App: Add item to cart
+    App-->>Web: Cart and total
+    User->>Web: Proceed to Payment
+    Web->>App: Request payment page and QR
+    App-->>User: UPI QR code for the total
+    User->>User: Pays with a UPI app (outside the program)
+    User->>Web: I have paid (manual confirmation)
+    Web->>App: POST /paid
+    App->>DB: Check and reduce stock, save sale
+    App->>Motor: Run for 1.5 seconds
+    App-->>User: Thank-you page
+```
 
 ## 🧠 Algorithm
 ```
@@ -201,18 +268,35 @@ END REPEAT
 9. The motor runs to dispense the items.
 10. The thank-you page is shown and the cycle repeats.
 
-![Workflow](images/workflow.png)
+```mermaid
+flowchart TD
+    A([Start]) --> B["Web page shows items with price and stock"]
+    B --> C["User adds an item to the cart"]
+    C --> D{"Stock available?"}
+    D -->|No| E["Show out of stock message"]
+    E --> C
+    D -->|Yes| F["Cart and total bill updated"]
+    F --> G{"Proceed to payment?"}
+    G -->|"No, add more items"| C
+    G -->|Yes| H["UPI QR code generated for the total"]
+    H --> I["User pays with a UPI app and presses I have paid<br/>(manual confirmation)"]
+    I --> J["Stock reduced, sale saved, motor dispenses the item"]
+    J --> K([End])
+```
 
-## 🛠️ Installation and Setup
+## 📥 Installation and Setup
 ### Step 1: Install Python 3
 Download Python from https://www.python.org/downloads/. On Windows, tick **Add Python to PATH** during installation. Raspberry Pi OS already includes Python 3.
 
 ### Step 2: Download the Project
 ```bash
-git clone https://github.com/<your-username>/rpi-vending-machine.git
-cd rpi-vending-machine
+git clone https://github.com/sowmyasanikommu/smart_vending_machine_raspberrypi.git
+cd smart_vending_machine_raspberrypi
 ```
 You can also download the repository as a ZIP file from GitHub.
+
+### Using Thonny (optional)
+The project was written and run in the Thonny Python IDE. *An IDE is a program for writing and running code.* In Thonny, open `app.py` and press the green **Run** button (or `F5`). To install the libraries, use **Tools → Manage packages** and install `Flask` and `qrcode`, or run `pip install -r requirements.txt` in the Thonny shell.
 
 ### Step 3: Install the Requirements
 ```bash
@@ -222,15 +306,15 @@ pip install -r requirements.txt
 ### Step 4: Extra Setup on the Raspberry Pi Only
 ```bash
 pip install RPi.GPIO
-pip install pi-rc522      # only for the legacy RFID version
+pip install pi-rc522      # only for the RFID terminal version
 sudo raspi-config         # Interface Options -> SPI -> Enable (for the RC522)
 ```
 Do not install `RPi.GPIO` on a normal laptop. The program skips the motor there.
 
-## ▶️ How to Run
+## 🏃 How to Run
 ### On a Laptop (web part only)
 1. Open a terminal in the project folder.
-2. Optional: set your UPI ID. Without it, the QR code uses the fake ID `yourupi@bank`.
+2. Optional: set your UPI ID. Without it, the QR code uses the placeholder ID `yourupi@bank`.
 
    Windows PowerShell:
    ```powershell
@@ -264,7 +348,7 @@ pip install pytest
 python -m pytest -q
 ```
 
-### Run the Legacy RFID Version (Raspberry Pi only)
+### Run the RFID Terminal Version (Raspberry Pi only)
 ```bash
 python code/machine_code.py
 ```
@@ -331,7 +415,7 @@ The project includes automatic tests in `tests/test_app.py`. They check the web 
 
 The payment page was demonstrated with a small amount of Rs. 1, as shown in Fig 4.9 of the internship report.
 
-The motor and RFID parts need a Raspberry Pi and have **not** been re-tested after the code was reorganised. No measured accuracy, response time or success rate is claimed in this repository.
+The motor and RFID parts need a Raspberry Pi and have not been re-tested after the code was reorganised. No measured accuracy, response time or success rate is claimed in this repository.
 
 ## 📸 Screenshots
 Pictures from the running application are kept in the `images/` folder.
@@ -344,10 +428,9 @@ Pictures from the running application are kept in the `images/` folder.
 |---|---|
 | ![Payment page](images/payment.png) | ![Thank-you page](images/dispensing.png) |
 
-
 The QR code in the screenshots uses a placeholder UPI ID.
 
-## ⚠️ Safety and Implementation Notes
+## 🚧 Safety and Implementation Notes
 - **Keep your UPI ID private.** Set it with the `UPI_ID` environment variable. Never write it in the code or upload it to GitHub.
 - **Payment is not verified.** Do not use this version to sell real products. Use a payment gateway with a webhook first.
 - The Flask server in `app.py` is a development server. Do not open it to the internet.
@@ -355,7 +438,7 @@ The QR code in the screenshots uses a placeholder UPI ID.
 - Do not power a motor directly from a Raspberry Pi GPIO pin. Use a motor driver and a separate supply.
 - Power the RC522 from 3.3V only.
 - Join the grounds of the Raspberry Pi, the driver and the motor supply.
-- The legacy program sets BCM pin numbering before it creates the RFID object, while the `pi-rc522` library has its own pin mode. Check this on the real Raspberry Pi.
+- The RFID terminal version sets BCM pin numbering before it creates the RFID object, while the `pi-rc522` library has its own pin mode. Check this on the real Raspberry Pi.
 - Check motor direction and dispensing with the machine secured before using it with real items.
 
 ## 🌍 Applications
@@ -378,7 +461,7 @@ The QR code in the screenshots uses a placeholder UPI ID.
 - The motor runs for a fixed time, and no sensor checks that the item has dropped.
 - There is no administrator page, so stock is refilled directly in the database.
 - The cart is kept per browser session, with no user login in the web version.
-- The motor, driver and power wiring of the original build could not be confirmed.
+- The exact motor, driver and power wiring are not recorded in the project files.
 - The hardware parts have not been re-tested on a Raspberry Pi.
 
 ## 🚀 Future Enhancements
@@ -392,7 +475,7 @@ The QR code in the screenshots uses a placeholder UPI ID.
 
 ## 📁 Repository Structure
 ```
-smart-vending-machine-raspberrypi/
+smart_vending_machine_raspberrypi/
 │
 ├── app.py
 ├── config.py
@@ -410,7 +493,7 @@ smart-vending-machine-raspberrypi/
 │   └── style.css
 │
 ├── code/
-│   └── machine_code.py
+│   └── machine_code.py        (original RFID terminal version)
 │
 ├── tests/
 │   ├── __init__.py
@@ -423,7 +506,7 @@ smart-vending-machine-raspberrypi/
 │   └── dispensing.png
 │
 ├── report/
-│   └── smart_vending_vachine_report.docx
+│   └── smart_vending_machine_report.pdf
 │
 ├── .gitignore
 ├── LICENSE
@@ -448,11 +531,12 @@ smart-vending-machine-raspberrypi/
 - [pi-rc522 Library](https://github.com/ondryaso/pi-rc522)
 - [NXP MFRC522 Datasheet](https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf)
 - [NPCI (UPI)](https://www.npci.org.in/)
+- [Thonny Python IDE](https://thonny.org/)
 
 ## 👤 Author
 **Sowmya Sanikommu**
 
-GitHub: @sowmyasanikommu
+GitHub: [@sowmyasanikommu](https://github.com/sowmyasanikommu)
 
 Project: Smart Vending Machine with UPI QR Payment Using Raspberry Pi
 
